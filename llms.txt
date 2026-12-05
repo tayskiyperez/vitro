@@ -1,0 +1,23 @@
+# Vitro
+
+> Pure-Rust (~4.5 MB), cross-platform HTTP/1.1, HTTP/2, HTTPS MITM, WebSocket, gRPC, LLM & MCP debugging proxy with an embedded Web UI, TUI, declarative YAML rules, and built-in MCP server.
+
+## Docs & Entry Points
+- [README.md](README.md): Overview, benchmarks, quick start, CLI reference, YAML rules, MCP setup.
+- [AGENTS.md](AGENTS.md): Full codebase module map, security invariants, build/test commands, and agent workflow.
+- [Cargo.toml](Cargo.toml): Crate dependencies, optional `tui` feature, release optimization profile.
+
+## Core Modules
+- [src/proxy.rs](src/proxy.rs): Pooled HTTP/1.1 + HTTP/2 + h2c proxy, HTTPS MITM, streaming SSE/gRPC/large-body pass-through, WebSocket MITM, upstream proxy chaining.
+- [src/api.rs](src/api.rs): Token-authenticated local Control API, DNS-rebinding & Origin protection, WebSocket event stream, Flow Diff endpoint.
+- [src/store.rs](src/store.rs): Memory-bounded ring-buffer store (50k flows / 32 MB body cap), O(1) incremental stats, query engine, LCS flow diff.
+- [src/llm.rs](src/llm.rs): OpenAI, Anthropic, Gemini, Ollama, OpenRouter/DeepSeek/Groq SSE/NDJSON stream reassembly, token/cost tracking, MCP JSON-RPC detection.
+- [src/decoders.rs](src/decoders.rs): Gzip/Deflate/Brotli decoder, JWT, GraphQL, schema-less gRPC/Protobuf decoder, HAR 1.2, cURL/fetch/Python exporters.
+- [src/rules.rs](src/rules.rs): Hot-reloading YAML interception rules (`mock`, `map_local`, `map_remote`, `modify`, `block`, `chaos`, `breakpoint`, `passthrough`).
+- [src/mcp.rs](src/mcp.rs): Built-in stdio MCP server (`vitro mcp`) with 8 tools for AI coding agents.
+- [src/launcher.rs](src/launcher.rs): `vitro run`, `vitro browser`, and `vitro mcp-wrap` wrappers.
+- [src/ui/index.html](src/ui/index.html): Single-file embedded Web Workbench UI with virtualized 50k flow list.
+
+## Benchmarks & Tests
+- [tests/integration_tests.rs](tests/integration_tests.rs): End-to-end tests for HTTP/HTTPS MITM, HTTP/2 gRPC trailers, WebSocket, LLM SSE, MCP, streaming large bodies, security boundaries, upstream proxy chaining, and Flow Diff.
+- [examples/bench.rs](examples/bench.rs): Native Rust multi-threaded Hyper benchmark.

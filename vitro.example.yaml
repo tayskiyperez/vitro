@@ -1,0 +1,71 @@
+# Example Vitro rules file — hot-reloaded automatically when modified.
+# Place as `vitro.yaml` in your project directory (or pass `--rules path/to/rules.yaml`).
+
+rules:
+  # 1. Mock an API endpoint locally without hitting upstream
+  - name: mock-feature-flags
+    enabled: false
+    match:
+      host: "api.example.com"
+      path_prefix: "/v1/flags"
+      method: "GET"
+    action:
+      type: mock
+      status: 200
+      headers:
+        content-type: "application/json"
+      body: '{"dark_mode": true, "beta_checkout": true}'
+
+  # 2. Map a remote URL to a local file on disk (great for frontend/API iteration)
+  - name: map-local-config
+    enabled: false
+    match:
+      url_regex: ".*cdn\\.example\\.com/config\\.json$"
+    action:
+      type: map_local
+      file_path: "./local-config.json"
+
+  # 3. Redirect a production API path to your local dev server
+  - name: redirect-to-local-backend
+    enabled: false
+    match:
+      host: "api.myapp.com"
+      path_prefix: "/api/"
+    action:
+      type: map_remote
+      target: "http://127.0.0.1:3000"
+
+  # 4. Inject latency & random 503 errors to test frontend/agent resilience
+  - name: chaos-checkout
+    enabled: false
+    match:
+      path_contains: "/checkout"
+    action:
+      type: chaos
+      delay_ms: 800
+      jitter_ms: 400
+      fail_rate: 0.25
+      fail_status: 503
+      fail_body: '{"error": "simulated upstream outage"}'
+
+  # 5. Unblock CORS headers on any matching API
+  - name: cors-unblocker
+    enabled: false
+    match:
+      host: "api.example.com"
+    action:
+      type: modify
+      set_response_headers:
+        access-control-allow-origin: "*"
+        access-control-allow-methods: "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+        access-control-allow-headers: "*"
+
+  # 6. Pause matching live requests in the Breakpoint editor before forwarding
+  - name: debug-payments
+    enabled: false
+    match:
+      path_contains: "/v1/charges"
+      method: "POST"
+    action:
+      type: breakpoint
+      phase: both

@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="en" data-theme="dark" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="vitro-token" content="__VITRO_SESSION_TOKEN__">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230e0e10'/%3E%3Cpath d='M8 9l8 15 8-15' fill='none' stroke='%234c8bf5' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Vitro — Network, LLM &amp; MCP Workbench</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0e0e10;
+  --surface: #141417;
+  --surface-2: #1b1b1f;
+  --hover: #1f1f25;
+  --selected: #1a2436;
+  --border: #25252b;
+  --border-strong: #373740;
+  --text: #ebedf0;
+  --muted: #8b8f9a;
+  --dim: #5d616c;
+  --accent: #4c8bf5;
+  --accent-bg: rgba(76, 139, 245, 0.13);
+  --ok: #28c066;
+  --ok-bg: rgba(40, 192, 102, 0.11);
+  --warn: #e2a31c;
+  --warn-bg: rgba(226, 163, 28, 0.13);
+  --err: #ec5555;
+  --err-bg: rgba(236, 85, 85, 0.12);
+  --info: #3db3e8;
+  --mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f4ef;
+  --surface: #fbfaf7;
+  --surface-2: #eeece4;
+  --hover: #e8e5dc;
+  --selected: #e3ecfc;
+  --border: #dcd9cf;
+  --border-strong: #c2beb2;
+  --text: #16171a;
+  --muted: #585c67;
+  --dim: #858a96;
+  --accent: #1d5bd6;
+  --accent-bg: rgba(29, 91, 214, 0.09);
+  --ok: #15803d;
+  --ok-bg: rgba(21, 128, 61, 0.10);
+  --warn: #a16207;
+  --warn-bg: rgba(161, 98, 7, 0.10);
+  --err: #c81e1e;
+  --err-bg: rgba(200, 30, 30, 0.09);
+  --info: #0369a1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  cursor: pointer; background: transparent; border: 1px solid var(--border);
+  border-radius: 4px; padding: 3px 9px; font-size: 12px; line-height: 1.45;
+  white-space: nowrap; transition: background 0.1s, border-color 0.1s, color 0.1s;
+}
+button:hover { background: var(--hover); border-color: var(--border-strong); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+button.primary:hover { filter: brightness(1.08); }
+button.danger { color: var(--err); border-color: rgba(236, 85, 85, 0.35); }
+button.danger:hover { background: var(--err-bg); }
+button.ghost { border-color: transparent; color: var(--muted); }
+button.ghost:hover { color: var(--text); background: var(--hover); }
+code { font-family: var(--mono); font-size: 11.5px; background: var(--surface-2); padding: 1px 4px; border-radius: 3px; }
+
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* Top bar */
+.topbar {
+  height: 40px; display: flex; align-items: center; gap: 6px;
+  padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; overflow-x: auto; overflow-y: hidden;
+}
+.brand {
+  display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12.5px;
+  letter-spacing: 0.08em; white-space: nowrap; color: var(--text);
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+.dot.off { background: var(--err); }
+.sep { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; margin: 0 2px; }
+.proxy-addr {
+  font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap;
+  padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--bg); cursor: pointer;
+}
+.proxy-addr:hover { color: var(--text); border-color: var(--border-strong); }
+
+.spacer { flex: 1; min-width: 8px; }
+.metrics {
+  display: flex; align-items: center; gap: 10px; font-family: var(--mono);
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.metric-btn {
+  border: 1px solid var(--border); padding: 2px 7px; font-family: var(--mono);
+  font-size: 11px; color: var(--text); background: var(--bg);
+}
+.metric-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.bp-alert {
+  background: var(--warn-bg); color: var(--warn); border-color: rgba(226, 163, 28, 0.45);
+  font-weight: 600;
+}
+
+/* Main workspace split */
+.main { display: flex; flex: 1; min-height: 0; }
+.left { width: 47%; min-width: 340px; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--bg); }
+.resizer { width: 5px; cursor: col-resize; background: transparent; margin-left: -2px; margin-right: -3px; z-index: 5; transition: background 0.12s; }
+.resizer:hover, .resizer.active { background: var(--accent); }
+.right { flex: 1; min-width: 380px; display: flex; flex-direction: column; background: var(--surface); min-height: 0; }
+
+/* Filter bar */
+.filterbar {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+  background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: nowrap;
+}
+.search-wrap { position: relative; flex: 1; min-width: 140px; }
+.search-wrap input {
+  width: 100%; height: 26px; padding: 0 24px 0 8px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  font-family: var(--mono); font-size: 11.5px; outline: none;
+}
+.search-wrap input:focus { border-color: var(--accent); }
+.search-wrap kbd {
+  position: absolute; right: 6px; top: 4px; font-family: var(--mono); font-size: 10px;
+  color: var(--dim); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; pointer-events: none;
+}
+.chips { display: flex; gap: 2px; flex-shrink: 0; }
+.chip {
+  padding: 2px 7px; border-radius: 4px; font-size: 11px; border: 1px solid transparent;
+  color: var(--muted); background: transparent;
+}
+.chip:hover { color: var(--text); background: var(--hover); border-color: transparent; }
+.chip.active { color: var(--accent); background: var(--accent-bg); border-color: rgba(76, 139, 245, 0.30); font-weight: 500; }
+
+/* Virtualized flows table */
+.table-head, .flow-row {
+  display: grid;
+  grid-template-columns: 42px 58px 46px 46px 1fr 62px 58px;
+  align-items: center;
+  padding: 0 10px;
+  gap: 6px;
+}
+.table-head {
+  height: 27px; font-size: 10.5px; font-weight: 600; color: var(--dim);
+  border-bottom: 1px solid var(--border); background: var(--surface);
+  text-transform: uppercase; letter-spacing: 0.05em; flex-shrink: 0;
+}
+.flow-list { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; }
+.v-spacer { position: relative; width: 100%; }
+.v-viewport { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+.flow-row {
+  height: 30px; border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums;
+  cursor: pointer; user-select: none;
+}
+.flow-row:hover { background: var(--hover); }
+.flow-row.selected { background: var(--selected); box-shadow: inset 2px 0 0 var(--accent); }
+.col-id { color: var(--dim); font-size: 11px; }
+.col-method { font-weight: 600; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-get { color: var(--muted); }
+.m-post { color: var(--accent); }
+.m-put, .m-patch { color: var(--warn); }
+.m-delete { color: var(--err); }
+.m-mcp { color: var(--info); }
+.col-status { font-weight: 600; }
+.s-2 { color: var(--ok); }
+.s-3 { color: var(--info); }
+.s-4 { color: var(--warn); }
+.s-5, .s-err { color: var(--err); }
+.s-hold { color: var(--warn); }
+.col-type { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 500; }
+.col-type.t-llm { color: var(--accent); font-weight: 600; }
+.col-type.t-mcp { color: var(--info); font-weight: 600; }
+.col-type.t-ws { color: var(--ok); font-weight: 600; }
+.col-type.t-mock { color: var(--warn); font-weight: 600; }
+.col-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--sans); font-size: 12.5px; }
+.col-url .host { color: var(--muted); }
+.col-url .path { color: var(--text); }
+.col-url .sub { color: var(--dim); font-family: var(--mono); font-size: 11px; margin-left: 6px; }
+.col-size, .col-time { text-align: right; color: var(--muted); font-size: 11px; }
+
+.empty-state { padding: 44px 28px; color: var(--muted); line-height: 1.65; max-width: 540px; }
+.empty-state h3 { color: var(--text); font-size: 14px; margin-bottom: 8px; font-weight: 600; }
+.empty-state pre {
+  margin-top: 12px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--text); white-space: pre-wrap; word-break: break-word;
+}
+
+/* Inspector */
+.insp-head {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
+}
+.insp-url-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.insp-url { font-family: var(--mono); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp-meta { font-family: var(--mono); font-size: 11px; color: var(--dim); white-space: nowrap; }
+.insp-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+.tabs {
+  display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.tab {
+  border: none; border-bottom: 2px solid transparent; border-radius: 0;
+  padding: 7px 10px; font-size: 12px; color: var(--muted);
+}
+.tab:hover { background: transparent; color: var(--text); }
+.tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }
+
+.insp-body { flex: 1; overflow-y: auto; padding: 14px 16px; min-height: 0; }
+.section { margin-bottom: 18px; }
+.section-title {
+  font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--dim); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
+}
+.kv-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+.kv-table tr { border-bottom: 1px solid var(--border); }
+.kv-table td { padding: 5px 8px 5px 0; vertical-align: top; word-break: break-all; }
+.kv-table td:first-child { width: 190px; color: var(--muted); font-weight: 500; }
+
+pre.code {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5;
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 540px; overflow-y: auto;
+}
+.j-k { color: #7aa2f7; }
+.j-s { color: #8cd07e; }
+.j-n { color: #e2a31c; }
+.j-b { color: #c099ff; }
+[data-theme="light"] .j-k { color: #1d4ed8; }
+[data-theme="light"] .j-s { color: #15803d; }
+[data-theme="light"] .j-n { color: #b45309; }
+[data-theme="light"] .j-b { color: #7e22ce; }
+
+/* Segmented timing waterfall */
+.waterfall { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wf-row { display: grid; grid-template-columns: 84px 1fr 64px; align-items: center; gap: 10px; }
+.wf-track { height: 7px; background: var(--surface-2); border-radius: 2px; position: relative; overflow: hidden; }
+.wf-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; min-width: 2px; }
+.wf-conn { background: var(--muted); }
+.wf-tls { background: var(--warn); }
+.wf-wait { background: var(--accent); }
+.wf-xfer { background: var(--ok); }
+
+/* LLM Conversation View */
+.llm-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 1px;
+  background: var(--border); border: 1px solid var(--border); border-radius: 4px;
+  overflow: hidden; margin-bottom: 16px;
+}
+.llm-stat { background: var(--bg); padding: 8px 10px; }
+.llm-stat .lbl { font-size: 10px; text-transform: uppercase; color: var(--dim); letter-spacing: 0.05em; }
+.llm-stat .val { font-family: var(--mono); font-size: 12.5px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.msg-block { border-top: 1px solid var(--border); padding: 11px 0; }
+.msg-role { font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 5px; }
+.msg-role.assistant { color: var(--accent); }
+.msg-role.thinking { color: var(--warn); }
+.msg-content { white-space: pre-wrap; line-height: 1.55; font-size: 13px; }
+details.msg-fold summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; user-select: none; }
+details.msg-fold summary::-webkit-details-marker { display: none; }
+details.msg-fold summary::before { content: "\25B8"; color: var(--dim); font-size: 11px; }
+details.msg-fold[open] summary::before { content: "\25BE"; }
+.thinking-box {
+  margin-top: 6px; padding: 8px 12px; border-left: 2px solid var(--warn);
+  background: var(--bg); font-family: var(--mono); font-size: 12px; color: var(--muted);
+  white-space: pre-wrap; line-height: 1.5;
+}
+.tool-call { margin-top: 8px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; font-family: var(--mono); font-size: 12px; }
+
+/* WebSocket Frames */
+.ws-row {
+  display: grid; grid-template-columns: 24px 66px 64px 1fr; gap: 8px;
+  padding: 6px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px;
+}
+.ws-dir-out { color: var(--accent); font-weight: 700; }
+.ws-dir-in { color: var(--ok); font-weight: 700; }
+
+/* Flow Diff */
+.diff-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.diff-controls select { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font-family: var(--mono); font-size: 12px; flex: 1; min-width: 200px; }
+.diff-lines {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.5; max-height: 360px; overflow: auto;
+}
+.diff-line { padding: 1px 10px; white-space: pre-wrap; word-break: break-word; }
+.diff-line.add { background: var(--ok-bg); color: var(--ok); }
+.diff-line.del { background: var(--err-bg); color: var(--err); }
+.diff-line.same { color: var(--muted); }
+.hdr-diff-add { color: var(--ok); }
+.hdr-diff-rem { color: var(--err); }
+.hdr-diff-chg { color: var(--warn); }
+
+/* Modals */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.56);
+  display: none; align-items: center; justify-content: center; z-index: 50;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  width: 760px; max-width: 94vw; max-height: 86vh; background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-head {
+  padding: 11px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 13px;
+}
+.modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.modal-foot { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.field input, .field select, .field textarea {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 6px 9px; font-family: var(--mono); font-size: 12px; outline: none;
+}
+.field input:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { min-height: 115px; resize: vertical; line-height: 1.45; }
+.row2 { display: grid; grid-template-columns: 124px 1fr; gap: 8px; }
+.rule-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+}
+.toast {
+  position: fixed; bottom: 16px; right: 16px; padding: 7px 12px;
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 4px;
+  font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.14s; z-index: 99;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="dot" id="wsDot"></span>VITRO</div>
+    <span class="proxy-addr" id="proxyAddr" title="Click to copy proxy URL">127.0.0.1:8080</span>
+    <div class="spacer"></div>
+    <div class="metrics">
+      <span id="statFlows">0 flows</span>
+      <span id="statMem">0.0 MB</span>
+      <button class="metric-btn" id="btnLlmModal" title="LLM Token &amp; Spend Summary">LLM 0 &middot; $0.0000</button>
+      <button class="bp-alert" id="btnBpModal" style="display:none">0 Paused</button>
+    </div>
+    <span class="sep"></span>
+    <button id="btnCompose">Compose</button>
+    <button id="btnRules">Rules</button>
+    <button id="btnHarExport" title="Export HAR 1.2">HAR &darr;</button>
+    <button id="btnHarImport" title="Import HAR 1.2">HAR &uarr;</button>
+    <input type="file" id="harFileInput" accept=".har,.json" style="display:none">
+    <button id="btnClear">Clear</button>
+    <button id="btnTheme" title="Toggle Light/Dark theme">&#9680;</button>
+  </header>
+
+  <div class="main">
+    <section class="left" id="leftPane">
+      <div class="filterbar">
+        <div class="search-wrap">
+          <input id="filterInput" placeholder="is:llm status:5xx &gt;300ms" autocomplete="off">
+          <kbd>/</kbd>
+        </div>
+        <div class="chips" id="quickChips">
+          <button class="chip active" data-q="">All</button>
+          <button class="chip" data-q="is:llm">LLM</button>
+          <button class="chip" data-q="is:mcp">MCP</button>
+          <button class="chip" data-q="is:ws">WS</button>
+          <button class="chip" data-q="is:err">Err</button>
+          <button class="chip" data-q="is:mock">Mock</button>
+        </div>
+      </div>
+      <div class="table-head">
+        <span>#</span><span>Method</span><span>Code</span><span>Type</span><span>Host / Path</span>
+        <span style="text-align:right">Size</span><span style="text-align:right">Time</span>
+      </div>
+      <div class="flow-list" id="flowList"></div>
+    </section>
+    <div class="resizer" id="resizer"></div>
+    <section class="right" id="rightPane">
+      <div class="empty-state" id="inspEmpty">
+        <h3>Select a flow to inspect</h3>
+        <p>Route any terminal tool, browser, or AI coding agent through Vitro without changing system proxy settings:</p>
+        <pre>vitro run -- curl https://httpbin.org/json
+vitro run -- claude
+vitro browser https://example.com
+vitro mcp-wrap -- npx -y @modelcontextprotocol/server-filesystem .</pre>
+        <p style="margin-top:12px">Shortcuts: <code>j/k</code> move &middot; <code>/</code> filter &middot; <code>d</code> diff &middot; <code>r</code> replay &middot; <code>c</code> compose &middot; <code>x</code> clear</p>
+      </div>
+      <div id="inspActive" style="display:none;flex-direction:column;height:100%;min-height:0">
+        <div class="insp-head">
+          <div class="insp-url-row">
+            <span class="col-method" id="dMethod"></span>
+            <span class="col-status" id="dStatus"></span>
+            <span class="insp-url" id="dUrl"></span>
+            <span class="insp-meta" id="dMeta"></span>
+          </div>
+          <div class="insp-actions">
+            <button id="actReplay">Replay</button>
+            <button id="actEditResend">Edit &amp; Resend</button>
+            <button id="actDiff">Diff</button>
+            <button id="actMock">Create Mock</button>
+            <button id="actCurl">cURL</button>
+            <button id="actFetch">Fetch</button>
+            <button id="actPy">Python</button>
+          </div>
+        </div>
+        <div class="tabs" id="detailTabs">
+          <button class="tab active" data-tab="overview">Overview</button>
+          <button class="tab" data-tab="request">Request</button>
+          <button class="tab" data-tab="response">Response</button>
+          <button class="tab" data-tab="llm" id="tabLlm">AI / LLM</button>
+          <button class="tab" data-tab="mcp" id="tabMcp">MCP</button>
+          <button class="tab" data-tab="ws" id="tabWs">WebSocket</button>
+        </div>
+        <div class="insp-body" id="inspBody"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Composer Modal -->
+<div class="modal-bg" id="composeModal">
+  <div class="modal">
+    <div class="modal-head"><span>Request Composer</span><button class="ghost" data-close="composeModal">&times;</button></div>
+    <div class="modal-body">
+      <div class="row2">
+        <div class="field"><label>Method</label><select id="cMethod"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option></select></div>
+        <div class="field"><label>URL</label><input id="cUrl" placeholder="https://httpbin.org/post"></div>
+      </div>
+      <div class="field"><label>Headers (Name: Value per line)</label><textarea id="cHeaders" style="min-height:86px">content-type: application/json</textarea></div>
+      <div class="field"><label>Body</label><textarea id="cBody" placeholder='{"hello": "vitro"}'></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button data-close="composeModal">Cancel</button>
+      <button class="primary" id="cSendBtn">Send Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rules Modal -->
+<div class="modal-bg" id="rulesModal">
+  <div class="modal">
+    <div class="modal-head"><span>Interception Rules (vitro.yaml)</span><button class="ghost" data-close="rulesModal">&times;</button></div>
+    <div class="modal-body">
+      <div id="rulesList"></div>
+      <div class="field">
+        <label>YAML Editor (hot-synced to engine)</label>
+        <textarea id="rulesYaml" style="min-height:220px"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button data-close="rulesModal">Close</button>
+      <button class="primary" id="saveRulesBtn">Apply YAML Rules</button>
+    </div>
+  </div>
+</div>
+
+<!-- Breakpoint Modal -->
+<div class="modal-bg" id="bpModal">
+  <div class="modal">
+    <div class="modal-head"><span id="bpTitle">Paused Breakpoint</span><button class="ghost" data-close="bpModal">&times;</button></div>
+    <div class="modal-body">
+      <div class="row2">
+        <div class="field"><label id="bpLeftLbl">Method / Status</label><input id="bpLeftVal"></div>
+        <div class="field"><label>URL</label><input id="bpUrl"></div>
+      </div>
+      <div class="field"><label>Headers</label><textarea id="bpHeaders" style="min-height:90px"></textarea></div>
+      <div class="field"><label>Body</label><textarea id="bpBody" style="min-height:135px"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="danger" id="bpDropBtn">Drop / Abort</button>
+      <button class="primary" id="bpResumeBtn">Resume Modified</button>
+    </div>
+  </div>
+</div>
+
+<!-- LLM Analytics Modal -->
+<div class="modal-bg" id="llmModal">
+  <div class="modal">
+    <div class="modal-head"><span>AI / LLM Usage &amp; Spend Summary</span><button class="ghost" data-close="llmModal">&times;</button></div>
+    <div class="modal-body" id="llmSummaryBody"></div>
+    <div class="modal-foot"><button data-close="llmModal">Close</button></div>
+  </div>
+</div>
+
+<!-- Flow Diff Modal -->
+<div class="modal-bg" id="diffModal">
+  <div class="modal">
+    <div class="modal-head"><span>Flow Diff</span><button class="ghost" data-close="diffModal">&times;</button></div>
+    <div class="modal-body">
+      <div class="diff-controls">
+        <select id="diffSelectA"></select>
+        <span style="color:var(--dim);font-family:var(--mono);font-size:11px">vs</span>
+        <select id="diffSelectB"></select>
+        <button class="primary" id="diffRunBtn">Compare</button>
+      </div>
+      <div id="diffOutput"></div>
+    </div>
+    <div class="modal-foot"><button data-close="diffModal">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TOKEN = document.querySelector('meta[name="vitro-token"]')?.content || '';
+const ROW_H = 30;
+const OVERSCAN = 14;
+
+const S = {
+  flows: new Map(),
+  order: [],
+  filtered: [],
+  filterDirty: true,
+  selectedId: null,
+  selectedDetail: null,
+  activeTab: 'overview',
+  filter: '',
+  breakpoints: [],
+  activeBp: null,
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function apiFetch(url, opts = {}) {
+  const headers = new Headers(opts.headers || {});
+  if (TOKEN) headers.set('X-Vitro-Token', TOKEN);
+  return fetch(url, { ...opts, headers });
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function fmtBytes(n) {
+  if (!n) return '0 B';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(2) + ' MB';
+}
+
+function highlightJson(str) {
+  try {
+    const pretty = JSON.stringify(JSON.parse(str), null, 2);
+    const re = /("(?:\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g;
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = re.exec(pretty)) !== null) {
+      out += esc(pretty.slice(last, m.index));
+      const tok = m[0];
+      if (tok[0] === '"') {
+        const cls = tok.endsWith(':') ? 'j-k' : 'j-s';
+        out += `<span class="${cls}">${esc(tok)}</span>`;
+      } else if (tok === 'true' || tok === 'false' || tok === 'null') {
+        out += `<span class="j-b">${tok}</span>`;
+      } else {
+        out += `<span class="j-n">${tok}</span>`;
+      }
+      last = re.lastIndex;
+    }
+    return out + esc(pretty.slice(last));
+  } catch {
+    return esc(str);
+  }
+}
+
+function methodClass(m) {
+  const u = (m || '').toUpperCase();
+  if (u === 'GET' || u === 'HEAD' || u === 'OPTIONS') return 'm-get';
+  if (u === 'POST') return 'm-post';
+  if (u === 'PUT' || u === 'PATCH') return 'm-put';
+  if (u === 'DELETE') return 'm-delete';
+  if (u === 'MCP') return 'm-mcp';
+  return '';
+}
+
+function statusClass(f) {
+  if (f.state === 'paused') return 's-hold';
+  if (f.state === 'error') return 's-err';
+  if (!f.status) return '';
+  if (f.status < 300) return 's-2';
+  if (f.status < 400) return 's-3';
+  if (f.status < 500) return 's-4';
+  return 's-5';
+}
+
+function typeTag(f) {
+  if (f.kind === 'llm' || f.llm_provider) return ['LLM', 't-llm'];
+  if (f.kind === 'mcp' || f.mcp_method) return ['MCP', 't-mcp'];
+  if (f.kind === 'web_socket') return ['WS', 't-ws'];
+  if (f.kind === 'grpc') return ['gRPC', 't-mcp'];
+  if (f.kind === 'sse') return ['SSE', 't-llm'];
+  if (f.state === 'mocked') return ['MOCK', 't-mock'];
+  if (f.state === 'blocked') return ['BLK', 's-err'];
+  if (f.graphql_op) return ['GQL', 't-mcp'];
+  return ['HTTP', ''];
+}
+
+function matchesClientFilter(f, q) {
+  if (!q) return true;
+  const terms = q.trim().toLowerCase().split(/\s+/);
+  for (const t of terms) {
+    if (t.startsWith('method:')) { if (f.method.toLowerCase() !== t.slice(7)) return false; }
+    else if (t.startsWith('host:')) { if (!f.host.toLowerCase().includes(t.slice(5))) return false; }
+    else if (t.startsWith('status:')) {
+      const v = t.slice(7);
+      if (v.endsWith('xx')) { if (!f.status || Math.floor(f.status / 100) !== +v[0]) return false; }
+      else if (f.status !== +v) return false;
+    }
+    else if (t === 'is:llm' || t === 'is:ai') { if (!(f.kind === 'llm' || f.llm_provider)) return false; }
+    else if (t === 'is:mcp') { if (!(f.kind === 'mcp' || f.mcp_method)) return false; }
+    else if (t === 'is:ws') { if (f.kind !== 'web_socket') return false; }
+    else if (t === 'is:grpc') { if (f.kind !== 'grpc') return false; }
+    else if (t === 'is:graphql' || t === 'is:gql') { if (!f.graphql_op) return false; }
+    else if (t === 'is:err') { if (!(f.state === 'error' || (f.status && f.status >= 400))) return false; }
+    else if (t === 'is:mock') { if (f.state !== 'mocked') return false; }
+    else if (t.startsWith('>') && t.endsWith('ms')) { if ((f.total_ms || 0) < parseInt(t.slice(1), 10)) return false; }
+    else {
+      const hay = `${f.url} ${f.method} ${f.llm_model || ''} ${f.mcp_method || ''} ${f.graphql_op || ''} ${f.status || ''}`.toLowerCase();
+      if (!hay.includes(t)) return false;
+    }
+  }
+  return true;
+}
+
+function visibleIds() {
+  if (!S.filterDirty) return S.filtered;
+  S.filtered = S.order.filter(id => {
+    const f = S.flows.get(id);
+    return f && matchesClientFilter(f, S.filter);
+  });
+  S.filterDirty = false;
+  return S.filtered;
+}
+
+let renderScheduled = false;
+function scheduleRender(markDirty = false) {
+  if (markDirty) S.filterDirty = true;
+  if (renderScheduled) return;
+  renderScheduled = true;
+  requestAnimationFrame(() => {
+    renderScheduled = false;
+    renderFlowList();
+  });
+}
+
+function renderFlowList() {
+  const ids = visibleIds();
+  const list = $('flowList');
+  if (!ids.length) {
+    list.innerHTML = `<div class="empty-state"><h3>${S.flows.size ? 'No matching flows' : 'Listening for traffic'}</h3><p>${S.flows.size ? 'Adjust or clear the filter above.' : 'Point any client to <code>' + esc($('proxyAddr').textContent) + '</code> or launch via <code>vitro run -- &lt;cmd&gt;</code>.'}</p></div>`;
+    return;
+  }
+
+  let spacer = list.querySelector('.v-spacer');
+  let viewport = list.querySelector('.v-viewport');
+  if (!spacer || !viewport) {
+    list.innerHTML = '<div class="v-spacer"><div class="v-viewport"></div></div>';
+    spacer = list.querySelector('.v-spacer');
+    viewport = list.querySelector('.v-viewport');
+  }
+
+  const totalHeight = ids.length * ROW_H;
+  spacer.style.height = totalHeight + 'px';
+
+  const scrollTop = list.scrollTop;
+  const viewH = list.clientHeight || 600;
+  const start = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
+  const end = Math.min(ids.length, Math.ceil((scrollTop + viewH) / ROW_H) + OVERSCAN);
+
+  viewport.style.transform = `translateY(${start * ROW_H}px)`;
+  const rows = [];
+  for (let i = start; i < end; i++) {
+    const id = ids[i];
+    const f = S.flows.get(id);
+    if (!f) continue;
+    const [tag, tcls] = typeTag(f);
+    const code = f.state === 'paused' ? 'HOLD' : (f.status ?? (f.state === 'error' ? 'ERR' : '...'));
+    const sub = f.llm_model ? f.llm_model : (f.mcp_method ? f.mcp_method : (f.graphql_op || ''));
+    rows.push(`<div class="flow-row ${id === S.selectedId ? 'selected' : ''}" data-id="${id}">
+      <span class="col-id">${id}</span>
+      <span class="col-method ${methodClass(f.method)}">${esc(f.method)}</span>
+      <span class="col-status ${statusClass(f)}">${esc(code)}</span>
+      <span class="col-type ${tcls}">${tag}</span>
+      <span class="col-url" title="${esc(f.url)}"><span class="host">${esc(f.host)}</span><span class="path">${esc(f.path)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>
+      <span class="col-size">${fmtBytes(f.response_size)}</span>
+      <span class="col-time">${f.total_ms != null ? f.total_ms + 'ms' : '...'}</span>
+    </div>`);
+  }
+  viewport.innerHTML = rows.join('');
+}
+
+$('flowList').addEventListener('scroll', () => scheduleRender(false), { passive: true });
+window.addEventListener('resize', () => scheduleRender(false));
+
+function scrollSelectedIntoView() {
+  const ids = visibleIds();
+  const idx = ids.indexOf(S.selectedId);
+  if (idx < 0) return;
+  const list = $('flowList');
+  const top = idx * ROW_H;
+  const bottom = top + ROW_H;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+}
+
+let selectFetchTimer = null;
+async function selectFlow(id, autoTab = false, immediate = true) {
+  S.selectedId = id;
+  scheduleRender(false);
+  const run = async () => {
+    try {
+      const resp = await apiFetch(`/api/flows/${id}`);
+      if (!resp.ok || S.selectedId !== id) return;
+      S.selectedDetail = await resp.json();
+      if (autoTab) {
+        if (S.selectedDetail.llm) S.activeTab = 'llm';
+        else if (S.selectedDetail.mcp) S.activeTab = 'mcp';
+        else if (S.selectedDetail.ws_frames && S.selectedDetail.ws_frames.length) S.activeTab = 'ws';
+        else S.activeTab = 'overview';
+      }
+      renderInspector();
+    } catch {}
+  };
+  if (immediate) {
+    clearTimeout(selectFetchTimer);
+    await run();
+  } else if (!selectFetchTimer) {
+    selectFetchTimer = setTimeout(() => { selectFetchTimer = null; run(); }, 150);
+  }
+}
+
+function renderInspector() {
+  const d = S.selectedDetail;
+  if (!d) {
+    $('inspEmpty').style.display = 'block';
+    $('inspActive').style.display = 'none';
+    return;
+  }
+  $('inspEmpty').style.display = 'none';
+  $('inspActive').style.display = 'flex';
+  $('dMethod').textContent = d.method;
+  $('dMethod').className = 'col-method ' + methodClass(d.method);
+  $('dStatus').textContent = d.status ?? d.state.toUpperCase();
+  $('dStatus').className = 'col-status ' + statusClass(d);
+  $('dUrl').textContent = d.url;
+  $('dMeta').textContent = `#${d.id} · ${d.http_version}`;
+  $('tabLlm').style.display = d.llm ? '' : 'none';
+  $('tabMcp').style.display = d.mcp ? '' : 'none';
+  $('tabWs').style.display = (d.kind === 'web_socket' || (d.ws_frames && d.ws_frames.length)) ? '' : 'none';
+  if ((S.activeTab === 'llm' && !d.llm) || (S.activeTab === 'mcp' && !d.mcp) || (S.activeTab === 'ws' && d.kind !== 'web_socket' && !d.ws_frames.length)) {
+    S.activeTab = 'overview';
+  }
+  document.querySelectorAll('#detailTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === S.activeTab));
+
+  const body = $('inspBody');
+  if (S.activeTab === 'overview') {
+    const total = Math.max(d.timing.total_ms || 1, 1);
+    const conn = d.timing.connect_ms || 0;
+    const tls = d.timing.tls_ms || 0;
+    const ttfb = d.timing.ttfb_ms || 0;
+    const wait = Math.max(0, ttfb - conn - tls);
+    const xfer = Math.max(0, (d.timing.total_ms || 0) - ttfb);
+    const wf = [
+      ['Connect', conn, 0, 'wf-conn'],
+      ['TLS', tls, conn, 'wf-tls'],
+      ['Wait (TTFB)', wait, conn + tls, 'wf-wait'],
+      ['Transfer', xfer, ttfb, 'wf-xfer'],
+    ];
+
+    let html = `<div class="section"><div class="section-title">General</div><table class="kv-table">
+      <tr><td>URL</td><td>${esc(d.url)}</td></tr>
+      <tr><td>Protocol</td><td>${esc(d.http_version)} (${esc(d.kind)})</td></tr>
+      <tr><td>State</td><td>${esc(d.state)}${d.error ? ' — ' + esc(d.error) : ''}</td></tr>
+      <tr><td>Payload</td><td>Request ${fmtBytes(d.request_size)} &rarr; Response ${fmtBytes(d.response_size)}</td></tr>
+      ${d.matched_rules.length ? `<tr><td>Matched Rules</td><td>${esc(d.matched_rules.join(', '))}</td></tr>` : ''}
+    </table></div>`;
+
+    html += `<div class="section"><div class="section-title"><span>Timing Waterfall</span><span>Total ${d.timing.total_ms ?? 0} ms</span></div><div class="waterfall">`;
+    for (const [lbl, val, off, cls] of wf) {
+      const leftPct = Math.min(100, (off / total) * 100);
+      const wPct = val > 0 ? Math.min(100 - leftPct, Math.max(1.5, (val / total) * 100)) : 0;
+      html += `<div class="wf-row"><span>${lbl}</span><div class="wf-track">${wPct ? `<div class="wf-bar ${cls}" style="left:${leftPct}%;width:${wPct}%"></div>` : ''}</div><span style="text-align:right">${val} ms</span></div>`;
+    }
+    html += `</div></div>`;
+
+    if (d.jwts && d.jwts.length) {
+      html += `<div class="section"><div class="section-title">Decoded JWTs</div>`;
+      for (const j of d.jwts) {
+        html += `<div style="margin-bottom:6px;font-family:var(--mono);font-size:11px;color:var(--muted)">${esc(j.header_name)} &middot; expired: ${j.expired}</div>
+          <pre class="code">${highlightJson(JSON.stringify({header: j.header, payload: j.payload}))}</pre>`;
+      }
+      html += `</div>`;
+    }
+    if (d.graphql) {
+      html += `<div class="section"><div class="section-title">GraphQL ${d.graphql.operation_name ? '— ' + esc(d.graphql.operation_name) : ''}</div>
+        <pre class="code">${esc(d.graphql.query)}</pre>
+        ${d.graphql.variables ? `<pre class="code" style="margin-top:8px">${highlightJson(JSON.stringify(d.graphql.variables))}</pre>` : ''}</div>`;
+    }
+    if (d.grpc_decoded) {
+      html += `<div class="section"><div class="section-title">Schema-less gRPC / Protobuf</div>
+        <pre class="code">${highlightJson(JSON.stringify(d.grpc_decoded))}</pre></div>`;
+    }
+    body.innerHTML = html;
+  } else if (S.activeTab === 'request') {
+    body.innerHTML = renderHeadersAndBody(d.request_headers, d.request_body_text, d.request_body_base64, d.request_body_evicted);
+  } else if (S.activeTab === 'response') {
+    body.innerHTML = renderHeadersAndBody(d.response_headers, d.response_body_text, d.response_body_base64, d.response_body_evicted);
+  } else if (S.activeTab === 'llm' && d.llm) {
+    const l = d.llm;
+    const cacheStr = l.cache_read_tokens ? ` (${l.cache_read_tokens} cache)` : '';
+    let html = `<div class="llm-bar">
+      <div class="llm-stat"><div class="lbl">Provider</div><div class="val">${esc(l.provider)}</div></div>
+      <div class="llm-stat"><div class="lbl">Model</div><div class="val">${esc(l.model || '-')}</div></div>
+      <div class="llm-stat"><div class="lbl">Tokens (In / Out)</div><div class="val">${l.input_tokens ?? '-'} / ${l.output_tokens ?? '-'}${cacheStr}</div></div>
+      <div class="llm-stat"><div class="lbl">TTFT / Speed</div><div class="val">${l.ttft_ms != null ? l.ttft_ms + 'ms' : '-'}${l.tokens_per_sec ? ' · ' + l.tokens_per_sec.toFixed(0) + ' t/s' : ''}</div></div>
+      <div class="llm-stat"><div class="lbl">Est. Cost</div><div class="val">${l.estimated_cost_usd != null ? '$' + l.estimated_cost_usd.toFixed(5) : '-'}</div></div>
+    </div>`;
+    if (l.system_prompt) {
+      const openAttr = l.system_prompt.length <= 240 ? 'open' : '';
+      html += `<div class="msg-block"><details class="msg-fold" ${openAttr}><summary class="msg-role">System Prompt (${l.system_prompt.length} chars)</summary><div class="msg-content" style="margin-top:6px">${esc(l.system_prompt)}</div></details></div>`;
+    }
+    for (const m of l.messages) {
+      if (m.role === 'system' && l.system_prompt === m.content) continue;
+      html += `<div class="msg-block"><div class="msg-role ${esc(m.role)}">${esc(m.role)}</div><div class="msg-content">${esc(m.content)}</div></div>`;
+    }
+    if (l.thinking_text) {
+      html += `<div class="msg-block"><details class="msg-fold" open><summary class="msg-role thinking">Thinking / Reasoning (${l.thinking_text.length} chars)</summary><div class="thinking-box">${esc(l.thinking_text)}</div></details></div>`;
+    }
+    if (l.assistant_text) {
+      html += `<div class="msg-block"><div class="msg-role assistant">Assistant ${l.streaming ? '(SSE Reassembled)' : ''}</div><div class="msg-content">${esc(l.assistant_text)}</div></div>`;
+    }
+    if (l.tool_calls && l.tool_calls.length) {
+      html += `<div class="msg-block"><div class="msg-role assistant">Tool Calls (${l.tool_calls.length})</div>`;
+      for (const tc of l.tool_calls) {
+        html += `<div class="tool-call"><strong>${esc(tc.name)}</strong>${tc.id ? ' <span style="color:var(--dim)">' + esc(tc.id) + '</span>' : ''}<pre class="code" style="margin-top:6px">${highlightJson(tc.arguments)}</pre></div>`;
+      }
+      html += `</div>`;
+    }
+    body.innerHTML = html;
+  } else if (S.activeTab === 'mcp' && d.mcp) {
+    const m = d.mcp;
+    body.innerHTML = `<div class="section"><div class="section-title">MCP JSON-RPC 2.0 (${esc(m.transport)})</div><table class="kv-table">
+      <tr><td>Method</td><td>${esc(m.method || '-')}</td></tr>
+      <tr><td>JSON-RPC ID</td><td>${esc(JSON.stringify(m.jsonrpc_id))}</td></tr>
+      <tr><td>Notification</td><td>${m.is_notification}</td></tr>
+    </table></div>
+    ${m.params != null ? `<div class="section"><div class="section-title">Params</div><pre class="code">${highlightJson(JSON.stringify(m.params))}</pre></div>` : ''}
+    ${m.result != null ? `<div class="section"><div class="section-title">Result</div><pre class="code">${highlightJson(JSON.stringify(m.result))}</pre></div>` : ''}
+    ${m.error != null ? `<div class="section"><div class="section-title">Error</div><pre class="code">${highlightJson(JSON.stringify(m.error))}</pre></div>` : ''}`;
+  } else if (S.activeTab === 'ws') {
+    const frames = d.ws_frames || [];
+    if (!frames.length) {
+      body.innerHTML = '<p style="color:var(--muted)">No WebSocket frames captured yet.</p>';
+    } else {
+      body.innerHTML = frames.map(fr => {
+        const out = fr.direction === 'client_to_server';
+        return `<div class="ws-row">
+          <span class="${out ? 'ws-dir-out' : 'ws-dir-in'}">${out ? '&uarr;' : '&darr;'}</span>
+          <span>${esc(fr.opcode)}</span>
+          <span style="color:var(--muted)">${fmtBytes(fr.size)}</span>
+          <span style="word-break:break-all">${esc(fr.payload_text || (fr.payload_base64 ? '[base64 ' + fr.payload_base64.slice(0,48) + '...]' : ''))}</span>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function renderHeadersAndBody(headers, text, b64, evicted) {
+  let html = `<div class="section"><div class="section-title">Headers (${headers.length})</div><table class="kv-table">`;
+  for (const h of headers) html += `<tr><td>${esc(h.name)}</td><td>${esc(h.value)}</td></tr>`;
+  html += `</table></div><div class="section"><div class="section-title">Body</div>`;
+  if (evicted) html += `<p style="color:var(--muted)">Body evicted to preserve bounded RAM limit.</p>`;
+  else if (text != null) html += `<pre class="code">${highlightJson(text)}</pre>`;
+  else if (b64 != null) html += `<pre class="code">[binary base64]\n${esc(b64.slice(0, 4000))}</pre>`;
+  else html += `<p style="color:var(--muted)">Empty body</p>`;
+  html += `</div>`;
+  return html;
+}
+
+// --- Live WebSocket & Stats ---
+function applyStats(st) {
+  if (!st) return;
+  $('proxyAddr').textContent = st.proxy_addr;
+  $('statFlows').textContent = `${st.total_flows} flows`;
+  $('statMem').textContent = `${(st.body_memory_bytes / 1048576).toFixed(1)} MB`;
+  $('btnLlmModal').textContent = `LLM ${st.llm_requests} · $${st.llm_total_cost_usd.toFixed(4)}`;
+  if (st.pending_breakpoints > 0) {
+    $('btnBpModal').style.display = '';
+    $('btnBpModal').textContent = `${st.pending_breakpoints} Paused`;
+  } else {
+    $('btnBpModal').style.display = 'none';
+  }
+}
+
+async function refreshStats() {
+  try {
+    const r = await apiFetch('/api/stats');
+    if (r.ok) applyStats(await r.json());
+  } catch {}
+}
+
+async function initLoad() {
+  try {
+    const r = await apiFetch('/api/flows?limit=5000');
+    if (!r.ok) return;
+    const list = await r.json();
+    S.flows.clear();
+    S.order = [];
+    for (const f of list) {
+      S.flows.set(f.id, f);
+      S.order.push(f.id);
+    }
+    S.filterDirty = true;
+    renderFlowList();
+    refreshStats();
+    refreshBreakpoints();
+  } catch {}
+}
+
+let wsConnectedOnce = false;
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const qs = TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : '';
+  const ws = new WebSocket(`${proto}//${location.host}/ws${qs}`);
+  ws.onopen = () => {
+    $('wsDot').classList.remove('off');
+    if (wsConnectedOnce) initLoad();
+    wsConnectedOnce = true;
+  };
+  ws.onclose = () => { $('wsDot').classList.add('off'); setTimeout(connectWs, 1500); };
+  ws.onmessage = ev => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.event === 'flow_updated') {
+        const f = msg.data;
+        const isNew = !S.flows.has(f.id);
+        S.flows.set(f.id, f);
+        if (isNew) {
+          S.order.unshift(f.id);
+          if (S.order.length > 50000) {
+            const dropped = S.order.pop();
+            S.flows.delete(dropped);
+          }
+        }
+        scheduleRender(true);
+        if (S.selectedId === f.id) selectFlow(f.id, false, false);
+      } else if (msg.event === 'stats') {
+        applyStats(msg.data);
+      } else if (msg.event === 'ws_frame_added') {
+        if (S.selectedId === msg.data.flow_id) selectFlow(msg.data.flow_id, false, false);
+      } else if (msg.event === 'flows_cleared') {
+        S.flows.clear(); S.order = []; S.filtered = []; S.filterDirty = true;
+        S.selectedId = null; S.selectedDetail = null;
+        renderFlowList(); renderInspector(); refreshStats();
+      } else if (msg.event === 'breakpoint_paused') {
+        refreshBreakpoints(true);
+      } else if (msg.event === 'breakpoint_resolved') {
+        refreshBreakpoints(false);
+      }
+    } catch {}
+  };
+}
+
+// --- Modals & Actions ---
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+
+document.addEventListener('click', e => {
+  const closeBtn = e.target.closest('[data-close]');
+  if (closeBtn) closeModal(closeBtn.dataset.close);
+});
+
+async function refreshBreakpoints(autoOpen = false) {
+  try {
+    const r = await apiFetch('/api/breakpoints');
+    if (!r.ok) return;
+    S.breakpoints = await r.json();
+    if (S.breakpoints.length && autoOpen) openBreakpointModal(S.breakpoints[0]);
+  } catch {}
+}
+
+function openBreakpointModal(bp) {
+  S.activeBp = bp;
+  $('bpTitle').textContent = `Breakpoint (${bp.phase.toUpperCase()}) — Rule: ${bp.rule_name} · Flow #${bp.flow_id}`;
+  $('bpLeftLbl').textContent = bp.phase === 'request' ? 'Method' : 'Status Code';
+  $('bpLeftVal').value = bp.phase === 'request' ? bp.method : (bp.status ?? 200);
+  $('bpUrl').value = bp.url;
+  $('bpHeaders').value = bp.headers.map(h => `${h.name}: ${h.value}`).join('\n');
+  $('bpBody').value = bp.body_text;
+  openModal('bpModal');
+}
+
+async function resolveActiveBp(action) {
+  if (!S.activeBp) return;
+  const bp = S.activeBp;
+  const headers = parseHeadersText($('bpHeaders').value);
+  const payload = {
+    action,
+    method: bp.phase === 'request' ? $('bpLeftVal').value.trim() : null,
+    url: $('bpUrl').value.trim(),
+    status: bp.phase === 'response' ? parseInt($('bpLeftVal').value, 10) || 200 : null,
+    headers,
+    body: $('bpBody').value,
+  };
+  await apiFetch(`/api/breakpoints/${bp.id}/resolve`, {
+    method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(payload),
+  });
+  closeModal('bpModal');
+  S.activeBp = null;
+  toast(action === 'resume' ? 'Resumed flow' : 'Aborted flow');
+  refreshBreakpoints(false);
+}
+
+function parseHeadersText(txt) {
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const idx = l.indexOf(':');
+    return idx > 0 ? { name: l.slice(0, idx).trim(), value: l.slice(idx + 1).trim() } : null;
+  }).filter(Boolean);
+}
+
+async function openRulesModal() {
+  const [rules, yaml] = await Promise.all([
+    apiFetch('/api/rules').then(r => r.json()),
+    apiFetch('/api/rules/yaml').then(r => r.text()),
+  ]);
+  $('rulesYaml').value = yaml;
+  $('rulesList').innerHTML = rules.length ? rules.map(r => `
+    <div class="rule-item">
+      <div><strong>${esc(r.name)}</strong> <span style="color:var(--muted);font-family:var(--mono);font-size:11px">${esc(r.action.type)}</span></div>
+      <div style="display:flex;gap:6px">
+        <button data-rule-toggle="${esc(r.name)}" data-next-enabled="${!r.enabled}">${r.enabled ? 'Disable' : 'Enable'}</button>
+        <button class="danger" data-rule-delete="${esc(r.name)}">Delete</button>
+      </div>
+    </div>`).join('') : '<p style="color:var(--muted)">No rules loaded. Paste YAML below or click "Create Mock" on any captured request.</p>';
+  openModal('rulesModal');
+}
+
+$('rulesList').onclick = async e => {
+  const tog = e.target.closest('[data-rule-toggle]');
+  if (tog) {
+    const name = tog.dataset.ruleToggle;
+    const enabled = tog.dataset.nextEnabled === 'true';
+    await apiFetch(`/api/rules/${encodeURIComponent(name)}/toggle`, {
+      method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({ enabled }),
+    });
+    openRulesModal();
+    return;
+  }
+  const del = e.target.closest('[data-rule-delete]');
+  if (del) {
+    const name = del.dataset.ruleDelete;
+    await apiFetch(`/api/rules/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    openRulesModal();
+  }
+};
+
+// --- Flow Diff ---
+async function openDiffModal() {
+  if (S.order.length < 2) {
+    toast('Capture at least 2 flows to compare');
+    return;
+  }
+  const opts = S.order.slice(0, 200).map(id => {
+    const f = S.flows.get(id);
+    const lbl = `#${f.id} ${f.method} ${f.status ?? '...'} ${f.host}${f.path}`;
+    return `<option value="${f.id}">${esc(lbl.slice(0, 82))}</option>`;
+  }).join('');
+  $('diffSelectA').innerHTML = opts;
+  $('diffSelectB').innerHTML = opts;
+
+  const idA = S.selectedId || S.order[0];
+  const fA = S.flows.get(idA);
+  const baseA = fA ? fA.path.split('?')[0] : '';
+  let idB = S.order.find(id => {
+    const f = S.flows.get(id);
+    return id !== idA && f && f.host === fA?.host && f.path.split('?')[0] === baseA;
+  });
+  if (!idB) idB = S.order.find(id => id !== idA) || idA;
+  $('diffSelectA').value = String(idA);
+  $('diffSelectB').value = String(idB);
+  openModal('diffModal');
+  await runFlowDiff();
+}
+
+async function runFlowDiff() {
+  const a = $('diffSelectA').value;
+  const b = $('diffSelectB').value;
+  const r = await apiFetch(`/api/diff?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+  if (!r.ok) {
+    $('diffOutput').innerHTML = '<p style="color:var(--err)">Unable to compute diff.</p>';
+    return;
+  }
+  const d = await r.json();
+  const msSign = d.timing_delta_ms >= 0 ? '+' : '';
+  const szSign = d.size_delta_bytes >= 0 ? '+' : '';
+  let html = `<div class="llm-bar" style="margin-bottom:12px">
+    <div class="llm-stat"><div class="lbl">Flow A (#${d.a.id})</div><div class="val">${esc(d.a.method)} ${d.a.status ?? '-'} · ${d.a.total_ms ?? 0}ms</div></div>
+    <div class="llm-stat"><div class="lbl">Flow B (#${d.b.id})</div><div class="val">${esc(d.b.method)} ${d.b.status ?? '-'} · ${d.b.total_ms ?? 0}ms</div></div>
+    <div class="llm-stat"><div class="lbl">Timing Delta</div><div class="val">${msSign}${d.timing_delta_ms} ms</div></div>
+    <div class="llm-stat"><div class="lbl">Size Delta</div><div class="val">${szSign}${d.size_delta_bytes} B</div></div>
+  </div>`;
+
+  const renderHdrDiff = (title, items) => {
+    if (!items.length) return '';
+    let s = `<div class="section"><div class="section-title">${title} (${items.length})</div><table class="kv-table">`;
+    for (const h of items) {
+      if (h.kind === 'added') s += `<tr><td class="hdr-diff-add">+ ${esc(h.name)}</td><td class="hdr-diff-add">${esc(h.b)}</td></tr>`;
+      else if (h.kind === 'removed') s += `<tr><td class="hdr-diff-rem">- ${esc(h.name)}</td><td class="hdr-diff-rem">${esc(h.a)}</td></tr>`;
+      else s += `<tr><td class="hdr-diff-chg">~ ${esc(h.name)}</td><td><span class="hdr-diff-rem">${esc(h.a)}</span> &rarr; <span class="hdr-diff-add">${esc(h.b)}</span></td></tr>`;
+    }
+    return s + '</table></div>';
+  };
+
+  html += renderHdrDiff('Request Headers Changed', d.request_headers_diff || []);
+  html += renderHdrDiff('Response Headers Changed', d.response_headers_diff || []);
+
+  const lines = d.response_body_diff || [];
+  html += `<div class="section"><div class="section-title">Response Body Diff</div>`;
+  if (!lines.length) {
+    html += `<p style="color:var(--muted)">Response bodies are identical.</p>`;
+  } else {
+    html += `<div class="diff-lines">` + lines.map(l => {
+      const prefix = l.op === 'add' ? '+ ' : (l.op === 'del' ? '- ' : '  ');
+      return `<div class="diff-line ${esc(l.op)}">${prefix}${esc(l.line)}</div>`;
+    }).join('') + `</div>`;
+  }
+  html += `</div>`;
+  $('diffOutput').innerHTML = html;
+}
+
+// --- Event listeners ---
+$('flowList').onclick = e => {
+  const row = e.target.closest('.flow-row');
+  if (row) selectFlow(+row.dataset.id, true, true);
+};
+$('detailTabs').onclick = e => {
+  const t = e.target.closest('.tab');
+  if (!t) return;
+  S.activeTab = t.dataset.tab;
+  renderInspector();
+};
+$('filterInput').oninput = e => {
+  S.filter = e.target.value;
+  document.querySelectorAll('#quickChips .chip').forEach(c => c.classList.toggle('active', c.dataset.q === S.filter));
+  $('flowList').scrollTop = 0;
+  scheduleRender(true);
+};
+$('quickChips').onclick = e => {
+  const c = e.target.closest('.chip');
+  if (!c) return;
+  S.filter = c.dataset.q;
+  $('filterInput').value = S.filter;
+  document.querySelectorAll('#quickChips .chip').forEach(x => x.classList.toggle('active', x === c));
+  $('flowList').scrollTop = 0;
+  scheduleRender(true);
+};
+$('proxyAddr').onclick = () => {
+  navigator.clipboard.writeText('http://' + $('proxyAddr').textContent)
+    .then(() => toast('Copied proxy URL'))
+    .catch(() => toast('Clipboard unavailable'));
+};
+$('btnClear').onclick = async () => { await apiFetch('/api/flows', { method: 'DELETE' }); toast('Cleared flows'); };
+$('btnCompose').onclick = () => openModal('composeModal');
+$('btnRules').onclick = openRulesModal;
+$('btnBpModal').onclick = () => { if (S.breakpoints.length) openBreakpointModal(S.breakpoints[0]); };
+$('bpResumeBtn').onclick = () => resolveActiveBp('resume');
+$('bpDropBtn').onclick = () => resolveActiveBp('drop');
+$('diffRunBtn').onclick = runFlowDiff;
+
+$('saveRulesBtn').onclick = async () => {
+  const r = await apiFetch('/api/rules/yaml', { method: 'PUT', body: $('rulesYaml').value });
+  if (r.ok) { toast('Rules saved & active'); openRulesModal(); }
+  else { const j = await r.json(); toast('YAML error: ' + j.error); }
+};
+$('cSendBtn').onclick = async () => {
+  const payload = { method: $('cMethod').value, url: $('cUrl').value.trim(), headers: parseHeadersText($('cHeaders').value), body: $('cBody').value };
+  const r = await apiFetch('/api/compose', { method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(payload) });
+  if (r.ok) { const j = await r.json(); closeModal('composeModal'); toast('Sent — Flow #' + j.id); selectFlow(j.id, true, true); }
+  else { const j = await r.json(); toast('Error: ' + j.error); }
+};
+$('btnLlmModal').onclick = async () => {
+  const d = await (await apiFetch('/api/llm/summary')).json();
+  let html = `<div class="llm-bar">
+    <div class="llm-stat"><div class="lbl">LLM Requests</div><div class="val">${d.total_requests}</div></div>
+    <div class="llm-stat"><div class="lbl">Input Tokens</div><div class="val">${d.total_input_tokens}</div></div>
+    <div class="llm-stat"><div class="lbl">Output Tokens</div><div class="val">${d.total_output_tokens}</div></div>
+    <div class="llm-stat"><div class="lbl">Avg TTFT</div><div class="val">${d.avg_ttft_ms != null ? d.avg_ttft_ms + 'ms' : '-'}</div></div>
+    <div class="llm-stat"><div class="lbl">Total Cost</div><div class="val">$${d.estimated_cost_usd.toFixed(5)}</div></div>
+  </div>`;
+  if (d.by_model.length) {
+    html += `<table class="kv-table"><tr><td>Model</td><td>Provider &middot; Reqs &middot; Tokens &middot; Est. Cost</td></tr>`;
+    for (const m of d.by_model) {
+      html += `<tr><td>${esc(m.model)}</td><td>${esc(m.provider)} &middot; ${m.requests} reqs &middot; ${m.input_tokens}/${m.output_tokens} tok &middot; $${m.estimated_cost_usd.toFixed(5)}</td></tr>`;
+    }
+    html += `</table>`;
+  } else {
+    html += `<p style="color:var(--muted)">No LLM calls captured yet. Run <code>vitro run -- claude</code> or point any OpenAI/Anthropic/Gemini client to Vitro.</p>`;
+  }
+  $('llmSummaryBody').innerHTML = html;
+  openModal('llmModal');
+};
+$('btnHarExport').onclick = async () => {
+  const r = await apiFetch('/api/har');
+  if (!r.ok) { toast('HAR export failed'); return; }
+  const blob = await r.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'vitro-session.har';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('btnHarImport').onclick = () => $('harFileInput').click();
+$('harFileInput').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const txt = await file.text();
+  const r = await apiFetch('/api/har', { method: 'POST', headers: {'content-type': 'application/json'}, body: txt });
+  if (r.ok) { const j = await r.json(); toast(`Imported ${j.imported} flows from HAR`); initLoad(); }
+  else toast('Failed to import HAR');
+  e.target.value = '';
+};
+
+try {
+  const savedTheme = localStorage.getItem('vitro-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+} catch {}
+$('btnTheme').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('vitro-theme', next); } catch {}
+};
+
+// Inspector actions
+$('actReplay').onclick = async () => {
+  if (!S.selectedId) return;
+  const r = await apiFetch(`/api/flows/${S.selectedId}/replay`, { method: 'POST' });
+  if (r.ok) { const j = await r.json(); toast('Replayed as #' + j.id); selectFlow(j.id, false, true); }
+};
+$('actEditResend').onclick = () => {
+  const d = S.selectedDetail;
+  if (!d) return;
+  $('cMethod').value = d.method;
+  $('cUrl').value = d.url;
+  $('cHeaders').value = d.request_headers
+    .filter(h => !['content-length', 'transfer-encoding', 'content-encoding'].includes(h.name.toLowerCase()))
+    .map(h => `${h.name}: ${h.value}`).join('\n');
+  $('cBody').value = d.request_body_text || '';
+  openModal('composeModal');
+};
+$('actDiff').onclick = openDiffModal;
+$('actMock').onclick = async () => {
+  const d = S.selectedDetail;
+  if (!d) return;
+  const rule = {
+    name: `mock-${d.host}-${d.id}`,
+    enabled: true,
+    match: { host: d.host, path_prefix: d.path.split('?')[0], method: d.method },
+    action: {
+      type: 'mock',
+      status: d.status || 200,
+      headers: { 'content-type': d.content_type || 'application/json' },
+      body: d.response_body_text || '{}',
+    },
+  };
+  const r = await apiFetch('/api/rules', { method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(rule) });
+  if (r.ok) toast('Created mock rule: ' + rule.name);
+  else { const j = await r.json(); toast('Rule error: ' + j.error); }
+};
+async function copyExport(fmt, label) {
+  if (!S.selectedId) return;
+  const txt = await (await apiFetch(`/api/flows/${S.selectedId}/export/${fmt}`)).text();
+  navigator.clipboard.writeText(txt)
+    .then(() => toast(`Copied as ${label}`))
+    .catch(() => toast('Clipboard unavailable'));
+}
+$('actCurl').onclick = () => copyExport('curl', 'cURL');
+$('actFetch').onclick = () => copyExport('fetch', 'fetch');
+$('actPy').onclick = () => copyExport('python', 'Python');
+
+// Split pane drag resize
+let dragging = false;
+$('resizer').onmousedown = () => { dragging = true; $('resizer').classList.add('active'); document.body.style.userSelect = 'none'; };
+window.onmouseup = () => { dragging = false; $('resizer').classList.remove('active'); document.body.style.userSelect = ''; };
+window.onmousemove = e => {
+  if (!dragging) return;
+  const pct = Math.min(72, Math.max(24, (e.clientX / window.innerWidth) * 100));
+  $('leftPane').style.width = pct + '%';
+};
+
+// Keyboard shortcuts
+window.onkeydown = e => {
+  const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+    if (inField) document.activeElement.blur();
+    return;
+  }
+  if (inField) return;
+  if (e.key === '/') { e.preventDefault(); $('filterInput').focus(); return; }
+  if (e.key === 'c') { openModal('composeModal'); return; }
+  if (e.key === 'd') { openDiffModal(); return; }
+  if (e.key === 'x') { $('btnClear').click(); return; }
+  if (e.key === 'r' && S.selectedId) { $('actReplay').click(); return; }
+  if (e.key === 'j' || e.key === 'ArrowDown' || e.key === 'k' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const ids = visibleIds();
+    if (!ids.length) return;
+    const idx = ids.indexOf(S.selectedId);
+    const next = (e.key === 'j' || e.key === 'ArrowDown')
+      ? ids[Math.min(ids.length - 1, idx < 0 ? 0 : idx + 1)]
+      : ids[Math.max(0, idx < 0 ? 0 : idx - 1)];
+    selectFlow(next, false, true);
+    scrollSelectedIntoView();
+  }
+};
+
+initLoad();
+connectWs();
+</script>
+</body>
+</html>

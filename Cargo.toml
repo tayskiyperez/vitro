@@ -1,0 +1,78 @@
+[package]
+name = "vitro"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+authors = ["Vitro Contributors"]
+description = "Ultra-lightweight native HTTP/HTTPS/WebSocket/gRPC/LLM/MCP debugging proxy"
+license = "MIT"
+repository = "https://github.com/tayskiyperez/vitro"
+homepage = "https://github.com/tayskiyperez/vitro"
+keywords = ["proxy", "mitm", "http", "debugging", "llm", "mcp"]
+categories = ["development-tools::debugging", "network-programming", "command-line-utilities"]
+
+[[bin]]
+name = "vitro"
+path = "src/main.rs"
+
+[dependencies]
+# Async runtime & HTTP/1.1 + HTTP/2 stack (pure Rust, zero OpenSSL)
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "io-std", "sync", "time", "process", "signal", "fs"] }
+hyper = { version = "1", features = ["full"] }
+hyper-util = { version = "0.1", features = ["full"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["ring", "http1", "http2", "webpki-roots", "tls12"] }
+http = "1"
+http-body-util = "0.1"
+bytes = "1"
+futures-util = "0.3"
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+
+# Pure-Rust TLS & dynamic CA certificate synthesis
+rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
+webpki-roots = "0.26"
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
+rustls-pemfile = "2"
+subtle = "2"
+getrandom = "0.2"
+time = "0.3"
+
+# Compression (for inspector body decoding & embedded UI serving)
+flate2 = "1"
+brotli-decompressor = { version = "4", default-features = false, features = ["std"] }
+
+# Serialization, Rules, CLI, Utilities (zero deprecated crates)
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = { package = "yaml_serde", version = "0.10" }
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+base64 = "0.22"
+sha1 = "0.10"
+sha2 = "0.10"
+regex = "1"
+chrono = { version = "0.4", features = ["serde"] }
+url = "2"
+parking_lot = "0.12"
+lru = "0.12"
+qrcode = { version = "0.14", default-features = false }
+anyhow = "1"
+percent-encoding = "2"
+
+# Lightweight Terminal UI (optional feature, enabled by default)
+ratatui = { version = "0.29", default-features = false, features = ["crossterm"], optional = true }
+crossterm = { version = "0.28", optional = true }
+
+[features]
+default = ["tui"]
+tui = ["dep:ratatui", "dep:crossterm"]
+
+[dev-dependencies]
+brotli = { version = "7", default-features = false, features = ["std"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json", "stream", "http2"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
